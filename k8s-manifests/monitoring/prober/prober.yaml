@@ -1,0 +1,58 @@
+# First create the search-prober-code ConfigMap; see Демонстрация.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-prober
+  namespace: bazhov
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: search-prober
+  template:
+    metadata:
+      labels:
+        app: search-prober
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: /metrics
+    spec:
+      containers:
+        - name: prober
+          image: node:22.18.0-bookworm-slim
+          command: [node, /opt/prober/prober.cjs]
+          env:
+            - name: PROBE_URL
+              value: http://frontend:3000/api/words?search=камень&limit=1&page=1
+            - name: PROBE_INTERVAL_MS
+              value: "5000"
+            - name: PROBE_TIMEOUT_MS
+              value: "3000"
+          ports:
+            - name: metrics
+              containerPort: 9090
+          volumeMounts:
+            - name: code
+              mountPath: /opt/prober
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: code
+          configMap:
+            name: search-prober-code

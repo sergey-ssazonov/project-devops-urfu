@@ -1,0 +1,9 @@
+folder_id = "replace-with-yandex-cloud-folder-id"
+
+# Пример: замените на текущий публичный IPv4 своего SSH-клиента.
+ssh_source_cidr     = "203.0.113.10/32"
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+
+tale_images_bucket = "bazhov-tales"
+# Замените на max_size существующего бакета, указанное в байтах.
+tale_images_bucket_max_size_bytes = 1073741824

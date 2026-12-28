@@ -1,0 +1,138 @@
+---
+# Source: victoria-metrics-single/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels: 
+    app.kubernetes.io/component: server
+    app.kubernetes.io/instance: vm-single
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-single
+    app.kubernetes.io/version: v1.156.0
+    helm.sh/chart: victoria-metrics-single-0.51.0
+  name: victoriametrics
+  namespace: monitoring
+
+---
+# Source: victoria-metrics-single/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: monitoring
+  labels: 
+    app.kubernetes.io/component: server
+    app.kubernetes.io/instance: vm-single
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-single
+    app.kubernetes.io/version: v1.156.0
+    helm.sh/chart: victoria-metrics-single-0.51.0
+  name: victoriametrics
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: 8428
+      protocol: TCP
+      targetPort: http
+  selector: 
+    app: server
+    app.kubernetes.io/instance: vm-single
+    app.kubernetes.io/name: victoria-metrics-single
+
+---
+# Source: victoria-metrics-single/templates/server.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: victoriametrics
+  namespace: monitoring
+  labels: 
+    app.kubernetes.io/component: server
+    app.kubernetes.io/instance: vm-single
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-single
+    app.kubernetes.io/version: v1.156.0
+    helm.sh/chart: victoria-metrics-single-0.51.0
+spec:
+  podManagementPolicy: OrderedReady
+  updateStrategy: {}
+  replicas: 1
+  serviceName: victoriametrics
+  selector:
+    matchLabels: 
+      app: server
+      app.kubernetes.io/instance: vm-single
+      app.kubernetes.io/name: victoria-metrics-single
+  template:
+    metadata:
+      labels: 
+        app: server
+        app.kubernetes.io/component: server
+        app.kubernetes.io/instance: vm-single
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: victoria-metrics-single
+    spec:
+      serviceAccountName: victoriametrics
+      automountServiceAccountToken: true
+      securityContext: 
+        {}
+      containers:
+        - name: vmsingle
+          securityContext: 
+            {}
+          image: victoriametrics/victoria-metrics:v1.156.0
+          imagePullPolicy: IfNotPresent
+          args: 
+            - --envflag.enable
+            - --envflag.prefix=VM_
+            - --httpListenAddr=:8428
+            - --loggerFormat=json
+            - --retentionPeriod=7d
+            - --storageDataPath=/storage
+          ports:
+            - name: http
+              containerPort: 8428
+          readinessProbe: 
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe: 
+            failureThreshold: 10
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            tcpSocket:
+              port: http
+            timeoutSeconds: 5
+          resources: 
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: server-volume
+              mountPath: /storage
+            
+            
+      terminationGracePeriodSeconds: 60
+      volumes:
+        
+        
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: server-volume
+      spec:
+        accessModes: 
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+        storageClassName: standard

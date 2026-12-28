@@ -1,0 +1,24 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: telegram
+  group_by: [alertname, namespace, app]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/telegram/TELEGRAM_BOT_TOKEN
+        chat_id_file: /etc/alertmanager/telegram/TELEGRAM_CHAT_ID
+        send_resolved: true
+        parse_mode: ''
+        message: |-
+          {{ if eq .Status "firing" }}ПРОБЛЕМА{{ else }}ВОССТАНОВЛЕНО{{ end }} · Бажовский словарь
+          {{ range .Alerts }}
+          {{ .Labels.alertname }} [{{ .Labels.severity }}]
+          {{ .Annotations.summary }}
+          {{ .Annotations.description }}
+          {{ end }}

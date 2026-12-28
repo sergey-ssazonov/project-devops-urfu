@@ -1,0 +1,62 @@
+name: bazhov-cloud
+
+x-backend-environment: &backend-environment
+  DATABASE_HOST: postgres
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: bazhov
+  DATABASE_USER: bazhov
+  DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+  DATABASE_SSL: "false"
+  API_KEY: ${API_KEY:?Set API_KEY}
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bazhov
+      POSTGRES_USER: bazhov
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "bazhov", "-d", "bazhov"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./back
+    image: bazhov-cloud-backend:local
+    restart: unless-stopped
+    environment: *backend-environment
+    networks: [default, database]
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./front
+    image: bazhov-cloud-frontend:local
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://backend:3001
+      SITE_ORIGIN: ${SITE_ORIGIN:?Set SITE_ORIGIN}
+      TALE_IMAGES_BUCKET: ${TALE_IMAGES_BUCKET:?Set TALE_IMAGES_BUCKET}
+      TALE_IMAGES_PREFIX: ""
+      EXPORT_FUNCTION_URL: ${EXPORT_FUNCTION_URL:-}
+    ports:
+      - "${APP_BIND_IP:?Set APP_BIND_IP}:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  postgres-data:

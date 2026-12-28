@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: bazhov
+data:
+  DATABASE_HOST: postgres
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: bazhov
+  DATABASE_USER: bazhov
+  DATABASE_SSL: "false"
+  API_ORIGIN: http://backend:3001
+  SITE_ORIGIN: http://localhost:8080

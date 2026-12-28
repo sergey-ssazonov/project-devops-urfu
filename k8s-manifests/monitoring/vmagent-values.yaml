@@ -1,0 +1,66 @@
+# Имя сборщика
+fullnameOverride: vmagent
+
+# Доступ Kubernetes
+rbac:
+  create: true
+serviceAccount:
+  create: true
+
+# Интерфейс сборщика
+service:
+  enabled: true
+
+# Отправка метрик
+remoteWrite:
+  - url: http://victoriametrics.monitoring.svc:8428/api/v1/write
+
+# Ресурсы сборщика
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# Обнаружение подов
+config:
+  # Интервал опроса
+  global:
+    scrape_interval: 15s
+    scrape_timeout: 10s
+  scrape_configs:
+    - job_name: bazhov-pods
+      kubernetes_sd_configs:
+        - role: pod
+          namespaces:
+            names: [bazhov]
+      relabel_configs:
+        # Разрешённый сбор
+        - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+          action: keep
+          regex: "true"
+        # Работающие поды
+        - source_labels: [__meta_kubernetes_pod_phase]
+          action: keep
+          regex: Running
+        # Только экспортёры
+        - source_labels: [__meta_kubernetes_pod_container_port_name]
+          action: keep
+          regex: metrics
+        # Порт аннотации
+        - source_labels:
+            - __meta_kubernetes_pod_annotation_prometheus_io_port
+            - __meta_kubernetes_pod_container_port_number
+          action: keep_if_equal
+        # Путь метрик
+        - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+          target_label: __metrics_path__
+          regex: (.+)
+        # Метки источника
+        - source_labels: [__meta_kubernetes_namespace]
+          target_label: namespace
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
+        - source_labels: [__meta_kubernetes_pod_label_app]
+          target_label: app

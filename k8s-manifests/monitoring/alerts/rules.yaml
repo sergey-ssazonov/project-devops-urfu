@@ -1,0 +1,49 @@
+groups:
+  - name: bazhov-search
+    interval: 15s
+    rules:
+      - alert: SearchHighErrorRate
+        expr: |
+          (
+            sum by (namespace, app) (
+              increase(bazhov_search_requests_total{namespace="bazhov",app="backend",result="error"}[5m])
+            )
+            /
+            sum by (namespace, app) (
+              increase(bazhov_search_requests_total{namespace="bazhov",app="backend"}[5m])
+            )
+          ) > 0.05
+        
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ошибки поиска слов превышают 5%"
+          description: 'Доля ошибочных поисковых запросов за 5 минут: {{ $value | humanizePercentage }}. Условие сохраняется 1 минуту. Проверьте логи backend и доступность PostgreSQL.'
+
+      - alert: SearchTooSlow
+        expr: |
+          (
+            1 -
+            sum by (namespace, app) (increase(bazhov_search_duration_seconds_bucket{namespace="bazhov",app="backend",result="success",le="0.05"}[5m]))
+            /
+            sum by (namespace, app) (increase(bazhov_search_duration_seconds_count{namespace="bazhov",app="backend",result="success"}[5m]))
+          ) > 0.10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Более 10% успешных поисков медленнее 50 мс"
+          description: 'Доля медленных успешных поисков за 5 минут: {{ $value | humanizePercentage }}. Условие сохраняется 2 минуты. Проверьте нагрузку backend и длительность запросов PostgreSQL.'
+
+  - name: bazhov-runtime
+    interval: 15s
+    rules:
+      - alert: BackendHighMemory
+        expr: process_resident_memory_bytes{namespace="bazhov",app="backend"} > 400 * 1024 * 1024
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Память процесса backend превышает 400 MiB"
+          description: 'RSS процесса Node.js в поде {{ $labels.pod }}: {{ $value | humanize1024 }}B. Условие сохраняется 2 минуты. Лимит контейнера — 512 MiB. Проверьте рост памяти и логи backend.'
+# Сделать этот алерт как долю доступной памяти в k8s

@@ -1,0 +1,17 @@
+# Хранилище метрик
+server:
+  fullnameOverride: victoriametrics
+  # Срок хранения
+  retentionPeriod: 7d
+  # Диск данных
+  persistentVolume:
+    enabled: true
+    storageClassName: standard
+    size: 1Gi
+  # Ресурсы хранилища
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

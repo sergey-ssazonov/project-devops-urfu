@@ -1,0 +1,19 @@
+#cloud-config
+users:
+  - name: vmadmin
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    lock_passwd: true
+    ssh_authorized_keys: ${jsonencode([ssh_public_key])}
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+
+runcmd:
+  - [systemctl, enable, --now, docker]

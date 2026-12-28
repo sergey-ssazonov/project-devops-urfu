@@ -1,0 +1,17 @@
+groups:
+  - name: bazhov-cloud
+    rules:
+      - alert: BazhovPublicRouteDown
+        expr: probe_success{job="public-readiness"} == 0
+        for: 45s
+        labels:
+          severity: critical
+        annotations:
+          summary: Публичный маршрут словаря не проходит проверку готовности
+      - alert: BazhovFrontendErrors
+        expr: sum(increase(bazhov_frontend_http_request_duration_seconds_count{status_code=~"5.."}[5m])) > 4
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Веб-приложение вернуло более четырёх ответов 5xx за пять минут

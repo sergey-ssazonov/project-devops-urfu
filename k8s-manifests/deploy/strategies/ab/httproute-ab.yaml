@@ -1,0 +1,28 @@
+# A/B: x-user-group: beta получает v2, остальные — v1.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: backend
+  namespace: bazhov
+spec:
+  parentRefs:
+    - name: bazhov
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+          headers:
+            - name: x-user-group
+              type: Exact
+              value: beta
+      backendRefs:
+        - name: backend-green
+          port: 3001
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: backend
+          port: 3001
